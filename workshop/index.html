@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Coding Playground</title>
+  <link rel="stylesheet" href="../examples/style.css" />
+  <style>
+    .progress { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .progress li {
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      padding: 2px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .progress li.ok { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .progress li.ok::before { content: '✓ '; }
+    #app:empty::before { content: 'Part 3 で workshop/app.js に書いたアプリがここに表示されます'; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="../">← 目次</a>
+    <h1>Live Coding Playground</h1>
+    <p class="lead">
+      <code>workshop/mini.js</code> を保存したらリロード。export した関数は DevTools のコンソールから直接呼べます。
+    </p>
+    <section class="card">
+      <h2>実装の進み具合</h2>
+      <ul class="progress" id="progress"></ul>
+    </section>
+    <div id="app"></div>
+  </div>
+
+  <script type="module">
+    import * as mini from './mini.js';
+    Object.assign(window, mini); // コンソールから signal() などを直接試せるように
+
+    const steps = ['signal', 'effect', 'computed', 'h', 'createDom', 'patch', 'mount'];
+    document.getElementById('progress').innerHTML = steps
+      .map((name) => `<li class="${typeof mini[name] === 'function' ? 'ok' : ''}">${name}</li>`)
+      .join('');
+    console.log('%c mini.js loaded ', 'background:#3b5bdb;color:#fff;border-radius:4px', Object.keys(mini));
+  </script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

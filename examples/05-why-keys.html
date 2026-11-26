@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>05 Why Keys</title>
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    ul { list-style: none; padding: 0; margin: 16px 0; }
+    li { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+    li span { width: 5em; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="../">← 目次</a>
+    <h1>05. なぜ key が必要?(mini.js の限界)</h1>
+    <p class="lead">
+      「りんご」の行のメモ欄に何か書いてから「先頭を削除」を押してみてください。
+    </p>
+    <div id="app"></div>
+    <p class="note">
+      mini.js の <code>patch</code> は子要素を<strong>添字(index)で</strong>比べます。
+      先頭を消すと「0 番目の &lt;li&gt;」が使い回され、テキストだけ「みかん」に書き換わり、
+      <code>&lt;input&gt;</code> に入力済みの値はそのまま残ります。<br />
+      React / Vue は <code>key</code> を見て「同じ項目どうし」を対応付けるので、この問題が起きません。
+    </p>
+  </div>
+
+  <script type="module">
+    import { signal, h, mount } from '../src/mini.js';
+
+    const initial = ['りんご', 'みかん', 'ぶどう'];
+    const [items, setItems] = signal(initial);
+
+    function App() {
+      return h('section', { class: 'card' },
+        h('ul', null,
+          items().map((item) =>
+            // key を渡しても mini.js は無視する(patchProps で読み飛ばしているだけ)
+            h('li', { key: item }, h('span', null, item), h('input', { placeholder: 'メモ' })))),
+        h('div', { class: 'row' },
+          h('button', { class: 'primary', onClick: () => setItems((list) => list.slice(1)) }, '先頭を削除'),
+          h('button', { onClick: () => location.reload() }, 'やり直す')));
+    }
+
+    mount(App, document.getElementById('app'));
+  </script>
+</body>
+</html>

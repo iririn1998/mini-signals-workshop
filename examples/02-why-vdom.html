@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>02 Why Virtual DOM</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="../">← 目次</a>
+    <h1>02. なぜ差分(patch)が必要?</h1>
+    <p class="lead">
+      同じアプリを 2 通りの方法で描画しています。両方の入力欄に文字を打ってみてください。
+    </p>
+    <div class="grid">
+      <div>
+        <div id="naive"></div>
+        <p class="stat" id="naive-stat"></p>
+      </div>
+      <div>
+        <div id="patched"></div>
+        <p class="stat" id="patched-stat"></p>
+      </div>
+    </div>
+    <p class="note">
+      左は signal が変わるたびに <code>replaceChildren(createDom(App()))</code> で DOM を丸ごと作り直すため、
+      <code>&lt;input&gt;</code> も新品になり<strong>フォーカスが外れます</strong>。<br />
+      右は <code>patch</code> で前回との差分だけを反映するので、変わるのはテキストノード 1 つだけです。
+    </p>
+  </div>
+
+  <script type="module">
+    import { signal, effect, h, createDom, mount } from '../src/mini.js';
+
+    // 同じ見た目のアプリを作る関数(それぞれ自分の signal を持つ)
+    function createApp(title) {
+      const [name, setName] = signal('');
+      return () =>
+        h('section', { class: 'card' },
+          h('h2', null, title),
+          h('div', { class: 'row' },
+            h('input', { value: name(), placeholder: '名前を入力', onInput: (e) => setName(e.target.value) })),
+          h('p', null, 'こんにちは、', h('strong', null, name() || '???'), ' さん'),
+          h('p', { class: 'muted' }, `文字数: ${name().length}`));
+    }
+
+    // 左: 毎回ぜんぶ作り直す(innerHTML で描画し直すのと同じ)
+    const naiveRoot = document.getElementById('naive');
+    const NaiveApp = createApp('😵 毎回ぜんぶ作り直す');
+    effect(() => naiveRoot.replaceChildren(createDom(NaiveApp())));
+
+    // 右: mini.js の mount(= effect + patch)
+    const patchedRoot = document.getElementById('patched');
+    mount(createApp('😊 差分だけ反映する'), patchedRoot);
+
+    // DOM がどれだけ変更されたかを数えて表示する
+    function watch(target, output) {
+      let created = 0;
+      let updated = 0;
+      const countNodes = (node) => 1 + [...node.childNodes].reduce((sum, child) => sum + countNodes(child), 0);
+      const render = () => (output.textContent = `新しく作られた DOM ノード: ${created} 個 / 書き換え: ${updated} 回`);
+      new MutationObserver((records) => {
+        for (const record of records) {
+          if (record.type === 'childList') record.addedNodes.forEach((node) => (created += countNodes(node)));
+          else updated++;
+        }
+        render();
+      }).observe(target, { childList: true, characterData: true, attributes: true, subtree: true });
+      render();
+    }
+    watch(naiveRoot, document.getElementById('naive-stat'));
+    watch(patchedRoot, document.getElementById('patched-stat'));
+  </script>
+</body>
+</html>

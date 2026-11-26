@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>01 Signals Playground</title>
+  <link rel="stylesheet" href="./style.css" />
+  <style>
+    .snippet { display: grid; gap: 8px; }
+    .log { white-space: pre-wrap; border-left: 4px solid var(--accent); }
+    .log::before { content: '出力'; display: block; font-size: 0.75rem; color: var(--muted); }
+    .log:empty::after { content: '「実行」を押すとここに console.log が出ます'; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <a class="back" href="../">← 目次</a>
+    <h1>01. Signals Playground</h1>
+    <p class="lead">
+      UI なしで <code>signal</code> / <code>effect</code> / <code>computed</code> の動きを確かめます。<br />
+      DevTools のコンソールでも <code>signal</code> などをそのまま呼べます。
+    </p>
+    <div id="snippets"></div>
+  </div>
+
+  <script type="module">
+    import * as mini from '../src/mini.js';
+    Object.assign(window, mini); // コンソールから直接試せるように
+
+    const snippets = [
+      {
+        title: '① signal と effect',
+        code: `const [count, setCount] = signal(0);
+
+effect(() => {
+  console.log('count =', count()); // ← 読んだので自動で購読される
+});
+
+setCount(1);
+setCount((c) => c + 1);
+setCount(2); // 同じ値なので effect は走らない`,
+      },
+      {
+        title: '② computed(派生した値)',
+        code: `const [price, setPrice] = signal(100);
+const [qty, setQty] = signal(2);
+const total = computed(() => price() * qty());
+
+effect(() => console.log('合計', total(), '円'));
+
+setQty(3);
+setPrice(120);`,
+      },
+      {
+        title: '③ 依存は動的に変わる',
+        code: `const [loggedIn, setLoggedIn] = signal(false);
+const [name, setName] = signal('Alice');
+
+effect(() => {
+  console.log(loggedIn() ? 'ようこそ ' + name() : 'ログインしてください');
+});
+
+setName('Bob');      // ← name はまだ読まれていないので何も起きない
+setLoggedIn(true);   // ← ここで初めて name を購読する
+setName('Carol');    // ← 今度は反応する`,
+      },
+      {
+        title: '④ 購読をやめる',
+        code: `const [tick, setTick] = signal(0);
+const dispose = effect(() => console.log('tick', tick()));
+
+setTick(1);
+dispose();
+setTick(2); // もう反応しない
+console.log('(dispose 後は何も出ない)');`,
+      },
+      {
+        title: '⑤ 既知の制限: グリッチ(ダイヤモンド依存)',
+        code: `const [a, setA] = signal(1);
+const b = computed(() => a() * 2);
+const c = computed(() => a() * 3);
+
+effect(() => console.log('b + c =', b() + c()));
+
+setA(2); // 本当は 10 だけ出てほしいが、途中の 7 が見えてしまう`,
+      },
+    ];
+
+    const root = document.getElementById('snippets');
+    for (const { title, code } of snippets) {
+      const card = document.createElement('section');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="row" style="justify-content: space-between; margin-bottom: 12px">
+          <h2 style="margin: 0">${title}</h2>
+          <button class="primary">実行</button>
+        </div>
+        <div class="snippet"><pre></pre><pre class="log"></pre></div>`;
+      const [source, log] = card.querySelectorAll('pre');
+      source.textContent = code;
+      card.querySelector('button').onclick = () => {
+        log.textContent = '';
+        const fakeConsole = {
+          log: (...args) => {
+            log.textContent += args.join(' ') + '\n';
+            console.log(...args);
+          },
+        };
+        new Function('signal', 'effect', 'computed', 'console', code)(
+          mini.signal, mini.effect, mini.computed, fakeConsole,
+        );
+      };
+      root.append(card);
+    }
+  </script>
+</body>
+</html>

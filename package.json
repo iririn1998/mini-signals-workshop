@@ -1,0 +1,18 @@
+{
+  "name": "mini-signals-workshop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "100行でフレームワークを自作 — Signals × 仮想DOM 勉強会の教材",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/serve.js",
+    "test": "node --test",
+    "lines": "node scripts/lines.js src/mini.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  }
+}
